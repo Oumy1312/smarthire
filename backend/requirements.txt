@@ -17,4 +17,3 @@ rapidfuzz>=3.10
 pillow>=10.4,<12
 pytesseract>=0.3.13
 fpdf2>=2.8
-sentence-transformers>=3.0

@@ -6,35 +6,72 @@ Chaque score affiché à l'entreprise porte la mention : « Outil d'aide à la d
 
 Le détail du pipeline est dans [docs/technique.md](docs/technique.md).
 
-## Lancer le projet
+## Prérequis
 
-Deux terminaux.
+- Python 3.11 ou plus récent
+- Node.js 22
+- Un navigateur sur la même machine
+
+Aucun fichier `.env` n'est requis. La base SQLite et les CV déposés sont créés au premier lancement. Les comptes se créent dans l'interface : le dépôt ne contient pas de données de démonstration.
+
+## Lancer avec Docker
+
+Depuis la racine du dépôt, avec Docker installé :
 
 ```bash
+docker compose up --build
+```
+
+Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). L'image installe Tesseract. Les CV et la base restent dans le volume `hiredata`.
+
+## Lancer en local
+
+Deux terminaux, depuis la racine du dépôt.
+
+Windows :
+
+```bat
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-`sentence-transformers` est listé pour le modèle multilingue MiniLM. L'application fonctionne sans lui : la similarité est alors lexicale. Pour activer MiniLM une fois le paquet installé :
+macOS ou Linux :
 
 ```bash
-set SMART_HIRE_EMBEDDER=minilm
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-L'OCR de secours demande le binaire [Tesseract](https://github.com/tesseract-ocr/tesseract). Sans lui, seuls les PDF qui contiennent déjà du texte sont lus.
+Puis, dans l'autre terminal :
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm ci
+npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Ouvrir [http://127.0.0.1:5173](http://127.0.0.1:5173). Le frontend appelle le backend via `/api`.
+Ouvrir [http://127.0.0.1:5173](http://127.0.0.1:5173). L'interface appelle l'API via `/api`, qui est transmis à `http://127.0.0.1:8000`.
 
-Python 3.13 est utilisé sur cette machine. Le code reste compatible avec Python 3.11.
+## Options
+
+La similarité est lexicale par défaut. Pour le modèle multilingue MiniLM, installer les paquets facultatifs puis lancer l'API avec la variable correspondante :
+
+```bash
+pip install -r requirements-optional.txt
+set SMART_HIRE_EMBEDDER=minilm
+```
+
+Sous macOS ou Linux, remplacer `set` par `export`. spaCy, dans le même fichier, n'est pas nécessaire : les règles du dictionnaire suffisent.
+
+L'OCR de secours demande le binaire [Tesseract](https://github.com/tesseract-ocr/tesseract), avec le paquet de langue français. Sans lui, seuls les PDF qui contiennent déjà du texte sont lus.
+
+Avant un déploiement partagé, remplacer `JWT_SECRET`. En local, la valeur par défaut du code suffit. `DATABASE_URL` et `DATA_DIR` peuvent aussi être définies ; sinon la base est `backend/smarthire.db` et les CV vont dans `backend/data`. Pour PostgreSQL, utiliser une URL `postgresql+psycopg://...`.
 
 ## Comptes, CV et postes
 
@@ -46,21 +83,6 @@ Python 3.13 est utilisé sur cette machine. Le code reste compatible avec Python
 
 ## Tests backend
 
-```bash
-cd backend
-.venv\Scripts\python -m pytest
-```
+Windows : `.venv\Scripts\python -m pytest`. macOS ou Linux : `.venv/bin/python -m pytest`, depuis `backend`.
 
 Les tests couvrent les critères de compte, l'extraction (précision, rappel, F1), les trois statuts de rapprochement, le verdict, l'isolation des scores et la suppression des données.
-
-## Docker
-
-Depuis la racine du dépôt :
-
-```bash
-docker compose up --build
-```
-
-L'interface est sur [http://127.0.0.1:8080](http://127.0.0.1:8080). Les CV et la base SQLite sont dans le volume `hiredata`. Pour PostgreSQL, remplacer `DATABASE_URL` par une URL `postgresql+psycopg://...`.
-
-L'image Docker n'installe pas `sentence-transformers` (téléchargement lourd). Le comportement par défaut reste l'encodage lexical documenté ci-dessus.
