@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: sqlite:////data/smarthire.db
+      DATA_DIR: /data
+      JWT_SECRET: dev-only-change-this-secret-before-any-share
+      SMART_HIRE_EMBEDDER: hash
+    volumes:
+      - hiredata:/data
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  hiredata:

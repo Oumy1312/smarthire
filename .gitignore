@@ -1,0 +1,20 @@
+# Dépendances et sorties locales
+frontend/node_modules/
+frontend/dist/
+
+# Secrets et fichiers d'environnement
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+backend/data/
+
+# Système
+.DS_Store
+Thumbs.db
