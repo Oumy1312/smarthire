@@ -34,6 +34,12 @@ class Company(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
     name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    weight_technical: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weight_experience: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weight_education: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weight_soft: Mapped[float | None] = mapped_column(Float, nullable=True)
+    weight_semantic: Mapped[float | None] = mapped_column(Float, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     owner: Mapped[User] = relationship(back_populates="company")
@@ -69,12 +75,13 @@ class JobRequirement(Base):
     job_id: Mapped[int] = mapped_column(ForeignKey("job_posts.id"), index=True)
     label: Mapped[str] = mapped_column(String(80))
     kind: Mapped[str] = mapped_column(String(20))
+    skill_type: Mapped[str] = mapped_column(String(20), default="technical")
 
     job: Mapped[JobPost] = relationship(back_populates="requirements")
 
 
 class CvDocument(Base):
-    """PDF déposé par un candidat. Le texte brut n'est jamais renvoyé à l'entreprise."""
+    """PDF déposé par un candidat. L'entreprise du poste peut ouvrir celui d'une candidature."""
 
     __tablename__ = "cv_documents"
 
@@ -85,6 +92,7 @@ class CvDocument(Base):
     raw_text: Mapped[str] = mapped_column(Text)
     anonymized_text: Mapped[str] = mapped_column(Text)
     language: Mapped[str] = mapped_column(String(8))
+    extracted_json: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     owner: Mapped[User] = relationship(back_populates="cvs")
@@ -165,6 +173,8 @@ class InterviewQuestion(Base):
     application_id: Mapped[int] = mapped_column(ForeignKey("applications.id"), index=True)
     text: Mapped[str] = mapped_column(Text)
     basis: Mapped[str] = mapped_column(String(80), default="")
+    category: Mapped[str] = mapped_column(String(40), default="parcours")
+    justification: Mapped[str] = mapped_column(Text, default="")
 
     application: Mapped[Application] = relationship(back_populates="questions")
 
@@ -176,6 +186,8 @@ class Recommendation(Base):
     application_id: Mapped[int | None] = mapped_column(ForeignKey("applications.id"), nullable=True, index=True)
     check_id: Mapped[int | None] = mapped_column(ForeignKey("compatibility_checks.id"), nullable=True, index=True)
     text: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(40), default="competence")
+    priority: Mapped[int] = mapped_column(default=1)
 
     application: Mapped[Application | None] = relationship(back_populates="recommendations")
     check: Mapped[CompatibilityCheck | None] = relationship(back_populates="recommendations")

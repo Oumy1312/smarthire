@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate } from "react-router-dom"
 import { DeleteAccount } from "../../components/account/DeleteAccount"
-import { loadHistory } from "../../lib/analysis"
+import { api } from "../../lib/api"
+import { loadHistory, saveCompanyDescription, saveWeights, WEIGHT_LABELS, type ScoreWeights } from "../../lib/analysis"
 import { JobForm, draftFromJob, emptyDraft } from "../../components/jobs/JobForm"
 import { SpaceShell } from "../../components/layout/SpaceShell"
 import { useAuth } from "../../lib/auth"
@@ -88,6 +89,8 @@ export function CompanySpacePage() {
       text="Publiez plusieurs offres, puis ouvrez le classement de chacune. Le score reste une aide, visible seulement ici."
     >
       <p className="border-l-2 border-pine bg-paper-2 px-4 py-3 text-sm text-ink-soft">{brand.disclaimer}</p>
+      <CompanyProfile initial={user.companyName ?? ""} />
+      <WeightSettings />
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         <li className="rounded-xl bg-paper-2 p-5 ring-1 ring-line">
           <p className="text-sm text-ink-soft">Postes ouverts</p>
@@ -172,6 +175,121 @@ export function CompanySpacePage() {
       )}
       <DeleteAccount />
     </SpaceShell>
+  )
+}
+
+const DEFAULT_WEIGHTS: ScoreWeights = {
+  technical: 0.45,
+  experience: 0.2,
+  education: 0.15,
+  soft: 0.1,
+  semantic: 0.1,
+}
+
+function CompanyProfile({ initial }: { initial: string }) {
+  const [description, setDescription] = useState("")
+  const [notice, setNotice] = useState("")
+  const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api<{ company_description: string | null }>("/auth/me", { token: tokenOrThrow() })
+      .then((me) => {
+        if (!cancelled) setDescription(me.company_description ?? "")
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [initial])
+
+  async function save() {
+    setPending(true)
+    setNotice("")
+    try {
+      await saveCompanyDescription(tokenOrThrow(), description)
+      setNotice("Description enregistrée.")
+    } catch (caught: unknown) {
+      setNotice(caught instanceof Error ? caught.message : "La description n'a pas été enregistrée.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="mt-6 rounded-xl bg-paper-2 p-5 ring-1 ring-line">
+      <h2 className="font-display text-2xl">Profil</h2>
+      <label className="mt-3 block text-sm font-medium">
+        Description de l'entreprise
+        <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} maxLength={1000} className="mt-2 w-full rounded-lg border border-line bg-paper px-4 py-3" />
+      </label>
+      <button type="button" onClick={() => void save()} disabled={pending} className="mt-3 rounded-full bg-pine-dark px-4 py-2 text-sm font-semibold text-paper disabled:opacity-60">
+        {pending ? "Enregistrement…" : "Enregistrer le profil"}
+      </button>
+      {notice ? <p className="mt-3 text-sm text-ink-soft">{notice}</p> : null}
+    </div>
+  )
+}
+
+function WeightSettings() {
+  const [weights, setWeights] = useState<ScoreWeights>(DEFAULT_WEIGHTS)
+  const [notice, setNotice] = useState("")
+  const [pending, setPending] = useState(false)
+  const total = Object.values(weights).reduce((sum, value) => sum + value, 0)
+
+  useEffect(() => {
+    let cancelled = false
+    api<ScoreWeights>("/auth/me/weights", { token: tokenOrThrow() })
+      .then((loaded) => {
+        if (!cancelled) setWeights(loaded)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function save() {
+    setPending(true)
+    setNotice("")
+    try {
+      setWeights(await saveWeights(tokenOrThrow(), weights))
+      setNotice("Poids enregistrés. Ils s'appliquent aux prochaines analyses.")
+    } catch (caught: unknown) {
+      setNotice(caught instanceof Error ? caught.message : "Les poids n'ont pas été enregistrés.")
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-xl bg-paper-2 p-5 ring-1 ring-line">
+      <h2 className="font-display text-2xl">Poids du score</h2>
+      <p className="mt-2 text-sm text-ink-soft">Les cinq parts doivent totaliser 100 %. Les scores déjà calculés restent inchangés.</p>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {(Object.keys(DEFAULT_WEIGHTS) as (keyof ScoreWeights)[]).map((key) => (
+          <label key={key} className="text-sm font-medium">
+            {WEIGHT_LABELS[key]} (%)
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={Math.round(weights[key] * 100)}
+              onChange={(event) =>
+                setWeights((current) => ({ ...current, [key]: Number(event.target.value) / 100 }))
+              }
+              className="mt-2 w-full rounded-lg border border-line bg-paper px-4 py-3"
+            />
+          </label>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-ink-soft">Total : {Math.round(total * 100)} %</p>
+      <button type="button" onClick={() => void save()} disabled={pending} className="mt-3 rounded-full bg-pine-dark px-4 py-2 text-sm font-semibold text-paper disabled:opacity-60">
+        {pending ? "Enregistrement…" : "Enregistrer les poids"}
+      </button>
+      {notice ? <p className="mt-3 text-sm text-ink-soft">{notice}</p> : null}
+    </div>
   )
 }
 

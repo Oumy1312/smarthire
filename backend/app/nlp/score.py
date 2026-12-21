@@ -56,10 +56,23 @@ class ScoreCard:
     semantic_excerpt: str
 
 
-def weights_from_subscores(subscores: dict[str, float | None]) -> dict[str, float]:
+def configured_weights(values: dict[str, float | None]) -> dict[str, float]:
+    """Poids de l'entreprise, ou les poids du cahier des charges s'ils ne sont pas réglés."""
+    if any(values.get(name) is None for name in WEIGHTS):
+        return dict(WEIGHTS)
+    raw = {name: float(values[name]) for name in WEIGHTS}
+    total = sum(raw.values()) or 1.0
+    return {name: round(raw[name] / total, 4) for name in WEIGHTS}
+
+
+def weights_from_subscores(
+    subscores: dict[str, float | None],
+    base: dict[str, float] | None = None,
+) -> dict[str, float]:
+    table = base or WEIGHTS
     active = {name for name, value in subscores.items() if value is not None}
-    total = sum(WEIGHTS[name] for name in active) or 1.0
-    return {name: round(WEIGHTS[name] / total, 4) for name in active}
+    total = sum(table[name] for name in active) or 1.0
+    return {name: round(table[name] / total, 4) for name in active}
 
 
 def aggregate_bucket(hits: list[SkillHit]) -> float | None:
@@ -129,6 +142,7 @@ def build_score(
     text: str,
     sections: dict[str, str],
     embedder: Embedder,
+    weights: dict[str, float] | None = None,
 ) -> ScoreCard:
     technical = aggregate_bucket([hit for hit in hits if hit.bucket == "technical"])
     soft = aggregate_bucket([hit for hit in hits if hit.bucket == "soft"])
@@ -143,7 +157,7 @@ def build_score(
         "semantic": semantic,
     }
     active = {name: value for name, value in subscores.items() if value is not None}
-    effective = weights_from_subscores(subscores)
+    effective = weights_from_subscores(subscores, weights)
     score = sum(effective[name] * active[name] for name in active)
     missing_required = any(hit.kind == "obligatoire" and hit.status == "non_detectee" for hit in hits)
     verdict = VERDICT_READY if score > SCORE_THRESHOLD and not missing_required else VERDICT_REVISE

@@ -4,7 +4,7 @@ Plateforme d'aide au rapprochement entre entreprises et candidats. L'analyse éc
 
 Chaque score affiché à l'entreprise porte la mention : « Outil d'aide à la décision, pas une décision de recrutement ». Le candidat ne voit pas de note. Un test de compatibilité n'est jamais transmis à l'entreprise.
 
-Le détail du pipeline est dans [docs/technique.md](docs/technique.md).
+Le détail du pipeline est dans [docs/technique.md](docs/technique.md). Le manuel d'utilisation est dans [docs/manuel.md](docs/manuel.md). L'évaluation du moteur est dans [docs/evaluation.md](docs/evaluation.md).
 
 ## Prérequis
 

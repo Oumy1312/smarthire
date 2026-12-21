@@ -1,4 +1,8 @@
-"""Dictionnaire de compétences et alias. JS et JavaScript désignent la même compétence."""
+"""Dictionnaire local, sous-ensemble de libellés proches d'ESCO, et alias.
+
+JS et JavaScript désignent la même compétence. RELATED relie une exigence
+à une compétence voisine déjà présente dans le CV (PostgreSQL et SQL).
+"""
 
 # Clé normalisée → libellé affiché.
 CANONICAL: dict[str, str] = {
@@ -15,6 +19,7 @@ CANONICAL: dict[str, str] = {
     "mongodb": "MongoDB",
     "redis": "Redis",
     "react": "React",
+    "next.js": "Next.js",
     "angular": "Angular",
     "vue": "Vue",
     "node.js": "Node.js",
@@ -58,6 +63,7 @@ ALIASES: dict[str, str] = {
     "k8s": "kubernetes",
     "react.js": "react",
     "reactjs": "react",
+    "nextjs": "next.js",
     "node": "node.js",
     "nodejs": "node.js",
     "ml": "machine learning",
@@ -65,6 +71,17 @@ ALIASES: dict[str, str] = {
     "travail d equipe": "travail d'équipe",
     "team work": "travail d'équipe",
     "esprit d'équipe": "travail d'équipe",
+}
+
+# Exigence → compétences du CV qui la couvrent de façon voisine.
+RELATED: dict[str, set[str]] = {
+    "postgresql": {"sql"},
+    "mysql": {"sql"},
+    "react": {"javascript", "next.js"},
+    "django": {"python"},
+    "flask": {"python"},
+    "fastapi": {"python"},
+    "kubernetes": {"docker"},
 }
 
 SOFT_KEYS = {

@@ -52,7 +52,7 @@ def _by_rules(text: str) -> set[str]:
     folded = fold(text)
     found: set[str] = set()
     for phrase in _PHRASES:
-        if re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", folded):
+        if re.search(rf"(?<![\w.]){re.escape(phrase)}(?!\w)", folded):
             key = resolve_key(phrase)
             if key:
                 found.add(display_name(key))

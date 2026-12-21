@@ -76,6 +76,16 @@ def split_sections(text: str) -> dict[str, str]:
     return {name: clean_extracted("\n".join(lines)) for name, lines in sections.items()}
 
 
+def extract_dates(text: str) -> list[str]:
+    """Années et dates chiffrées. L'ordre d'apparition est conservé, sans doublon."""
+    found = re.findall(r"\b(?:19|20)\d{2}\b|\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b", text)
+    unique: list[str] = []
+    for item in found:
+        if item not in unique:
+            unique.append(item)
+    return unique
+
+
 def sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[\.\!\?])\s+|\n+", text)
     return [part.strip() for part in parts if len(part.strip()) >= 3]

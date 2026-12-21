@@ -1,6 +1,8 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom"
 import { SiteLayout } from "../components/layout/SiteLayout"
 import { CandidateSpacePage } from "../pages/candidate/CandidateSpacePage"
+import { CandidateTestsPage } from "../pages/candidate/CandidateTestsPage"
+import { CandidateTrackingPage } from "../pages/candidate/CandidateTrackingPage"
 import { ApplicationsPage } from "../pages/company/ApplicationsPage"
 import { CompanySpacePage } from "../pages/company/CompanySpacePage"
 import { LandingPage } from "../pages/LandingPage"
@@ -19,6 +21,8 @@ export function AppRouter() {
           <Route path="/entreprise" element={<CompanySpacePage />} />
           <Route path="/entreprise/postes/:jobId" element={<ApplicationsPage />} />
           <Route path="/candidat" element={<CandidateSpacePage />} />
+          <Route path="/candidat/tests" element={<CandidateTestsPage />} />
+          <Route path="/candidat/suivi" element={<CandidateTrackingPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

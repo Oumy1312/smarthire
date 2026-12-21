@@ -25,6 +25,7 @@ export function RegisterPage() {
   const role = picked?.source === source ? picked.role : roleFromUrl
   const [fullName, setFullName] = useState("")
   const [companyName, setCompanyName] = useState("")
+  const [companyDescription, setCompanyDescription] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [notice, setNotice] = useState("")
@@ -49,6 +50,7 @@ export function RegisterPage() {
         password,
         role,
         companyName: role === "entreprise" ? companyName : undefined,
+        companyDescription: role === "entreprise" ? companyDescription : undefined,
       })
       logout()
       const next = new URLSearchParams({ cree: "1", email: email.trim() })
@@ -102,6 +104,19 @@ export function RegisterPage() {
           <label className="block text-sm font-medium">
             Nom de l'entreprise
             <input required minLength={2} maxLength={120} value={companyName} onChange={(event) => setCompanyName(event.target.value)} className={fieldClass} />
+          </label>
+        ) : null}
+
+        {role === "entreprise" ? (
+          <label className="block text-sm font-medium">
+            Description de l'entreprise
+            <textarea
+              maxLength={1000}
+              value={companyDescription}
+              onChange={(event) => setCompanyDescription(event.target.value)}
+              rows={3}
+              className={fieldClass}
+            />
           </label>
         ) : null}
 

@@ -23,8 +23,8 @@ export const hero = {
   eyebrow: "Aide à l'analyse des candidatures",
   title: "Lire les candidatures avec méthode. Décider reste humain.",
   text: "SmartHire aide les entreprises à examiner les CV et les candidats à préparer leur dossier, puis leur entretien. L'analyse éclaire le rapprochement. Elle ne recrute personne.",
-  recruit: "Espace entreprise",
-  seek: "Espace candidat",
+  recruit: "Je recrute",
+  seek: "Je cherche un emploi",
   exampleLabel: "Exemple illustratif",
   exampleJob: "Développeur fullstack",
   exampleNote: "Candidat anonymisé — aucun nom, âge, photo ou nationalité.",
@@ -90,7 +90,7 @@ export const forCompanies: {
     },
     {
       title: "Score par candidat",
-      text: "Chaque candidature reçoit un score détaillé, relié aux extraits du CV qui l'expliquent. L'avertissement d'aide à la décision reste affiché.",
+      text: "Chaque candidature reçoit un score détaillé, relié aux extraits du CV qui l'expliquent. Le PDF transmis peut être ouvert. L'avertissement d'aide à la décision reste affiché.",
     },
     {
       title: "Top 10",
@@ -141,7 +141,7 @@ export const trust = {
   items: [
     {
       title: "Aide à la décision",
-      text: "SmartHire ne prend pas de décision de recrutement. Chaque score s'accompagne de la mention : « Outil d'aide à la décision, pas une décision de recrutement ».",
+      text: "SmartHire ne prend pas de décision de recrutement. Chaque score s'accompagne de la mention : « Outil d'aide à la décision, pas une décision de recrutement ». Les CV sont chiffrés au repos et conservés 24 mois, sauf suppression plus tôt.",
     },
     {
       title: "Données protégées",

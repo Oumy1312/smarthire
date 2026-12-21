@@ -24,9 +24,9 @@ export function LandingPage() {
             Entreprise ou candidat, l'inscription prépare le bon parcours. La connexion reprendra le même compte.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <ActionLink to="/inscription?role=entreprise">Espace entreprise</ActionLink>
-            <ActionLink to="/inscription?role=candidat" variant="ghost">
-              Espace candidat
+            <ActionLink to="/inscription">Inscription</ActionLink>
+            <ActionLink to="/connexion" variant="ghost">
+              Connexion
             </ActionLink>
           </div>
         </div>

@@ -1,8 +1,23 @@
 import { useState, type FormEvent } from "react"
+import { AssistantPanel } from "../assistant/AssistantPanel"
 import { applyToJob, checkJob, CONSENT_LABEL, type ApplyResult, type CheckResult } from "../../lib/analysis"
 import { tokenOrThrow } from "../../lib/jobs"
 
 type Mode = "apply" | "check"
+
+function SkillFindings({ findings }: { findings?: { label: string; status_label: string; excerpt: string }[] }) {
+  if (!findings || findings.length === 0) return null
+  return (
+    <ul className="mt-3 space-y-2">
+      {findings.map((item) => (
+        <li key={`${item.label}-${item.status_label}`} className="text-sm">
+          <span className="font-semibold">{item.label}</span> · {item.status_label}
+          {item.excerpt ? <span className="mt-1 block text-ink-soft">« {item.excerpt} »</span> : null}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 /** Dépôt du PDF : postuler transmet l'analyse, le test reste privé et sans score. */
 export function CvPanel({ mode, jobId, onDone }: { mode: Mode; jobId: number; onDone: () => void }) {
@@ -44,7 +59,8 @@ export function CvPanel({ mode, jobId, onDone }: { mode: Mode; jobId: number; on
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-pine">Résultat privé</p>
         <p className="mt-2 font-display text-2xl">{checkResult.verdict}</p>
         <p className="mt-2 text-sm text-ink-soft">{checkResult.message}</p>
-        {checkResult.undetected_skills.length > 0 ? (
+        <SkillFindings findings={checkResult.findings} />
+        {(!checkResult.findings || checkResult.findings.length === 0) && checkResult.undetected_skills.length > 0 ? (
           <p className="mt-3 text-sm">
             <span className="font-semibold">Non détectée : </span>
             {checkResult.undetected_skills.join(", ")}
@@ -57,6 +73,7 @@ export function CvPanel({ mode, jobId, onDone }: { mode: Mode; jobId: number; on
             ))}
           </ul>
         ) : null}
+        <AssistantPanel checkId={checkResult.id} suggestions={["Que signifie ce verdict ?", "Quelles compétences améliorer ?"]} />
       </div>
     )
   }

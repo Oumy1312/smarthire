@@ -19,6 +19,11 @@ def jwt_hours() -> int:
     return int(os.getenv("JWT_HOURS", "12"))
 
 
+def retention_days() -> int:
+    """Durée de conservation des CV, candidatures et tests. 24 mois par défaut."""
+    return int(os.getenv("SMART_HIRE_RETENTION_DAYS", "730"))
+
+
 def data_dir() -> Path:
     """CV déposés et exports locaux. En Docker, DATA_DIR pointe vers le volume."""
     raw = os.getenv("DATA_DIR")

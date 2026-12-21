@@ -1,5 +1,6 @@
 """Enregistre un CV analysé et efface vraiment les données demandées."""
 
+import json
 from pathlib import Path
 from uuid import uuid4
 
@@ -7,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import data_dir
+from app.services.crypto import seal
 from app.models import Application, CompatibilityCheck, CvDocument, InterviewQuestion, JobPost, Recommendation, SkillMatch, User
 from app.nlp.match import STATUS_LABELS, SkillHit
 from app.nlp.pipeline import Analysis
@@ -17,7 +19,7 @@ def save_pdf(user_id: int, payload: bytes) -> Path:
     folder = data_dir() / "cv" / str(user_id)
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{uuid4().hex}.pdf"
-    path.write_bytes(payload)
+    path.write_bytes(seal(payload))
     return path
 
 
@@ -29,6 +31,10 @@ def store_document(db: Session, user: User, filename: str, path: Path, raw_text:
         raw_text=raw_text,
         anonymized_text=analysis.anonymized_text,
         language=analysis.language,
+        extracted_json=json.dumps(
+            {"skills": analysis.skills, "dates": analysis.dates, "language": analysis.language},
+            ensure_ascii=False,
+        ),
     )
     db.add(document)
     db.flush()
@@ -54,10 +60,18 @@ def store_application(db: Session, job: JobPost, user: User, document: CvDocumen
     db.flush()
     _store_hits(db, analysis.hits, application_id=application.id)
     _store_criteria(db, analysis, application_id=application.id)
-    for text in analysis.recommendations:
-        db.add(Recommendation(application_id=application.id, text=text))
-    for text, basis in analysis.questions:
-        db.add(InterviewQuestion(application_id=application.id, text=text, basis=basis[:80]))
+    for advice in analysis.recommendations:
+        db.add(Recommendation(application_id=application.id, text=advice.text, kind=advice.kind, priority=advice.priority))
+    for question in analysis.questions:
+        db.add(
+            InterviewQuestion(
+                application_id=application.id,
+                text=question.text,
+                basis=question.basis[:80],
+                category=question.category,
+                justification=question.justification,
+            )
+        )
     db.flush()
     return application
 
@@ -73,8 +87,8 @@ def store_check(db: Session, job: JobPost, user: User, document: CvDocument, ana
     db.add(check)
     db.flush()
     _store_hits(db, analysis.hits, check_id=check.id)
-    for text in analysis.recommendations:
-        db.add(Recommendation(check_id=check.id, text=text))
+    for advice in analysis.recommendations:
+        db.add(Recommendation(check_id=check.id, text=advice.text, kind=advice.kind, priority=advice.priority))
     db.flush()
     return check
 
@@ -89,8 +103,8 @@ def subscores_of(application: Application) -> dict[str, float | None]:
     }
 
 
-def effective_of(application: Application) -> dict[str, float]:
-    return weights_from_subscores(subscores_of(application))
+def effective_of(application: Application, base: dict[str, float] | None = None) -> dict[str, float]:
+    return weights_from_subscores(subscores_of(application), base)
 
 
 def match_payload(match: SkillMatch) -> dict[str, str | float]:

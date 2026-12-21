@@ -33,6 +33,16 @@ class SameFamily:
         return vectors
 
 
+def test_cv_chiffre_au_repos_reste_lisible():
+    from app.services.crypto import open_bytes, seal
+
+    raw = b"%PDF-1.4 exemple"
+    sealed = seal(raw)
+    assert not sealed.startswith(b"%PDF")
+    assert open_bytes(sealed) == raw
+    assert open_bytes(raw) == raw
+
+
 def test_anonymisation_retire_identite_age_et_nationalite():
     hidden = anonymize(CV, "Amina Benali")
     assert "Amina" not in hidden
@@ -52,6 +62,12 @@ def test_sections_et_langue():
 
 def test_alias_et_approximation():
     assert "JavaScript" in extract_skills("JS et Node.js")
+    assert "JavaScript" not in extract_skills("Interface web Next.js")
+    assert "Next.js" in extract_skills("Interface web Next.js")
+    next_as_react = match_requirements([("React", "obligatoire")], "Interface web Next.js.", ["Next.js"], HashEmbedder())
+    assert next_as_react[0].status == "equivalente"
+    javascript_only = match_requirements([("React", "obligatoire")], "JavaScript et HTML.", ["JavaScript"], HashEmbedder())
+    assert javascript_only[0].status == "equivalente"
     assert "Kubernetes" in extract_skills("Déploiement k8s")
     assert "PostgreSQL" in extract_skills("Postgressql au quotidien")
 
@@ -62,10 +78,21 @@ def test_jeu_annote_f1():
     assert mean_f1 >= 0.8
 
 
+def test_correlation_et_top10_humains():
+    from app.nlp.evaluate import ranking_study
+
+    correlation, overlap = ranking_study()
+    assert correlation >= 0.7
+    assert overlap >= 7
+
+
 def test_statuts_presente_equivalente_non_detectee():
     present = match_requirements([("React", "obligatoire")], "React en production.", ["React"], HashEmbedder())
     assert present[0].status == "presente"
     assert present[0].points == 1
+
+    related = match_requirements([("PostgreSQL", "souhaitee")], "Bases SQL au quotidien.", ["SQL"], HashEmbedder())
+    assert related[0].status == "equivalente"
 
     equivalent = match_requirements(
         [("Kubernetes", "obligatoire")],
@@ -99,7 +126,8 @@ def test_verdict_et_poids():
     )
     assert ready.card.verdict == VERDICT_READY
     assert ready.card.score > 0.6
-    assert all("Amina" not in text for text, _basis in ready.questions)
+    assert len(ready.questions) >= 4
+    assert all("Amina" not in item.text for item in ready.questions)
     blocked = analyze(
         "Formation\nMaster lettres.\nExpérience\n2 ans d'accueil.",
         requirements=[("React", "obligatoire")],
@@ -109,8 +137,8 @@ def test_verdict_et_poids():
         embedder=HashEmbedder(),
     )
     assert blocked.card.verdict == VERDICT_REVISE
-    assert any("non détectée" in advice for advice in blocked.recommendations)
-    assert all("absente" not in advice for advice in blocked.recommendations)
+    assert any("non détectée" in advice.text for advice in blocked.recommendations)
+    assert all("absente" not in advice.text for advice in blocked.recommendations)
 
 
 def test_question_interdite():

@@ -160,6 +160,7 @@ function SkillFields({ title, values, onChange, onEdit }: SkillFieldsProps) {
   return (
     <fieldset className="mt-5">
       <legend className="text-sm font-medium">{title}</legend>
+      <p className="mt-1 text-xs text-ink-soft">Une compétence par champ. Une virgule les sépare automatiquement.</p>
       <div className="mt-2 space-y-2">
         {values.map((value, index) => (
           <div key={`${title}-${index}`} className="flex gap-2">

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.database import get_db
 from app.deps import require_role
 from app.jobs_rules import EXPERIENCE_LEVELS, JOB_STATUSES, JobDataError, clean_requirements, clean_text
+from app.nlp.extract import skill_bucket
 from app.models import JobPost, JobRequirement, User
 from app.schemas import JobIn, JobOut, JobUpdate, RequirementOut
 
@@ -22,7 +23,7 @@ def to_job_out(job: JobPost) -> JobOut:
         status=job.status,  # type: ignore[arg-type]
         company_name=job.company.name,
         requirements=[
-            RequirementOut(id=item.id, label=item.label, kind=item.kind)  # type: ignore[arg-type]
+            RequirementOut(id=item.id, label=item.label, kind=item.kind, skill_type=item.skill_type)  # type: ignore[arg-type]
             for item in job.requirements
         ],
         created_at=job.created_at,
@@ -42,7 +43,7 @@ def prepare_job(payload: JobIn) -> tuple[str, str, str, list[tuple[str, str]]]:
 def apply_requirements(job: JobPost, requirements: list[tuple[str, str]]) -> None:
     job.requirements.clear()
     for label, kind in requirements:
-        job.requirements.append(JobRequirement(label=label, kind=kind))
+        job.requirements.append(JobRequirement(label=label, kind=kind, skill_type=skill_bucket(label)))
 
 
 def owned_job(db: Session, user: User, job_id: int) -> JobPost:

@@ -15,6 +15,7 @@ class RegisterIn(BaseModel):
     password: str
     role: Role
     company_name: str | None = None
+    company_description: str | None = None
 
 
 class LoginIn(BaseModel):
@@ -28,6 +29,7 @@ class UserOut(BaseModel):
     full_name: str
     role: Role
     company_name: str | None
+    company_description: str | None = None
     created_at: datetime
 
 
@@ -51,6 +53,19 @@ class RequirementOut(BaseModel):
     id: int
     label: str
     kind: RequirementKind
+    skill_type: str = "technical"
+
+
+class CompanyProfileIn(BaseModel):
+    description: str
+
+
+class WeightsIn(BaseModel):
+    technical: float
+    experience: float
+    education: float
+    soft: float
+    semantic: float
 
 
 class JobIn(BaseModel):
@@ -85,6 +100,12 @@ class CandidateApplicationOut(BaseModel):
     message: str
 
 
+class FindingOut(BaseModel):
+    label: str
+    status_label: str
+    excerpt: str = ""
+
+
 class CheckOut(BaseModel):
     id: int
     job_id: int
@@ -92,6 +113,7 @@ class CheckOut(BaseModel):
     company_name: str
     verdict: str
     undetected_skills: list[str]
+    findings: list[FindingOut] = Field(default_factory=list)
     recommendations: list[str]
     created_at: datetime
     transmitted: bool = False
@@ -131,6 +153,8 @@ class QuestionOut(BaseModel):
     id: int
     text: str
     basis: str
+    category: str = "parcours"
+    justification: str = ""
 
 
 class QuestionIn(BaseModel):
@@ -172,9 +196,20 @@ class HistoryApplication(BaseModel):
     questions: list[QuestionOut] = Field(default_factory=list)
 
 
+class AssistantIn(BaseModel):
+    message: str
+    application_id: int | None = None
+    check_id: int | None = None
+
+
+class AssistantOut(BaseModel):
+    reply: str
+
+
 class InterviewGrantOut(BaseModel):
     interview_granted: bool
     message: str
+    questions: list[QuestionOut] = Field(default_factory=list)
 
 
 class HistoryCheck(BaseModel):
@@ -184,6 +219,7 @@ class HistoryCheck(BaseModel):
     company_name: str
     verdict: str
     undetected_skills: list[str]
+    findings: list[FindingOut] = Field(default_factory=list)
     recommendations: list[str]
     created_at: datetime
     transmitted: bool = False

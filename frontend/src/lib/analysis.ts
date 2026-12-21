@@ -1,7 +1,7 @@
 import { api, apiForm, ApiError } from "./api"
 
 export const CONSENT_LABEL =
-  "J'accepte l'analyse automatisée de ce CV. Le résultat est une aide, pas une décision de recrutement."
+  "J'accepte l'analyse automatisée de ce CV. Le résultat est une aide, pas une décision de recrutement. Les données sont conservées 24 mois, sauf suppression plus tôt."
 
 export type ApplyResult = {
   id: number
@@ -19,6 +19,7 @@ export type CheckResult = {
   company_name: string
   verdict: string
   undetected_skills: string[]
+  findings?: { label: string; status_label: string; excerpt: string }[]
   recommendations: string[]
   created_at: string
   transmitted: boolean
@@ -51,7 +52,15 @@ export type MatchRow = {
   excerpt: string
 }
 
-export type QuestionRow = { id: number; text: string; basis: string }
+export type QuestionRow = { id: number; text: string; basis: string; category?: string; justification?: string }
+
+export type ScoreWeights = {
+  technical: number
+  experience: number
+  education: number
+  soft: number
+  semantic: number
+}
 
 export type CompanyList = {
   warning: string
@@ -136,7 +145,7 @@ export function loadApplication(token: string, applicationId: number) {
 }
 
 export function grantInterview(token: string, applicationId: number) {
-  return api<{ interview_granted: boolean; message: string }>(`/applications/${applicationId}/interview`, {
+  return api<{ interview_granted: boolean; message: string; questions: QuestionRow[] }>(`/applications/${applicationId}/interview`, {
     method: "POST",
     token,
   })
@@ -150,21 +159,68 @@ export function saveQuestion(token: string, applicationId: number, questionId: n
   })
 }
 
-export async function downloadRanking(token: string, jobId: number) {
+export async function openCandidateCv(token: string, applicationId: number) {
   let response: Response
   try {
-    response = await fetch(`/api/jobs/${jobId}/ranking.pdf`, { headers: { Authorization: `Bearer ${token}` } })
+    response = await fetch(`/api/applications/${applicationId}/cv`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    })
   } catch {
     throw new ApiError(0, "Le serveur est injoignable. Démarrez le backend puis réessayez.")
   }
-  if (!response.ok) throw new ApiError(response.status, "L'export n'a pas pu être préparé.")
+  if (!response.ok) throw new ApiError(response.status, "Le CV n'a pas pu être ouvert.")
+  const blob = await response.blob()
+  return URL.createObjectURL(new Blob([blob], { type: "application/pdf" }))
+}
+
+export function askAssistant(
+  token: string,
+  message: string,
+  target: { applicationId?: number; checkId?: number },
+) {
+  return api<{ reply: string }>("/assistant", {
+    method: "POST",
+    token,
+    body: {
+      message,
+      application_id: target.applicationId ?? null,
+      check_id: target.checkId ?? null,
+    },
+  })
+}
+
+export function saveWeights(token: string, weights: ScoreWeights) {
+  return api<ScoreWeights>("/auth/me/weights", { method: "PUT", token, body: weights })
+}
+
+export function saveCompanyDescription(token: string, description: string) {
+  return api<{ company_description: string | null }>("/auth/me/company", { method: "PUT", token, body: { description } })
+}
+
+export async function downloadSheet(token: string, applicationId: number) {
+  await downloadPdf(`/api/applications/${applicationId}/sheet.pdf`, token, "fiche-candidat.pdf", "La fiche n'a pas pu être exportée.")
+}
+
+async function downloadPdf(path: string, token: string, filename: string, failure: string) {
+  let response: Response
+  try {
+    response = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" })
+  } catch {
+    throw new ApiError(0, "Le serveur est injoignable. Démarrez le backend puis réessayez.")
+  }
+  if (!response.ok) throw new ApiError(response.status, failure)
   const blob = await response.blob()
   const url = URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.href = url
-  link.download = "classement.pdf"
+  link.download = filename
   link.click()
   URL.revokeObjectURL(url)
+}
+
+export async function downloadRanking(token: string, jobId: number) {
+  await downloadPdf(`/api/jobs/${jobId}/ranking.pdf`, token, "classement.pdf", "L'export n'a pas pu être préparé.")
 }
 
 export function scorePercent(score: number) {

@@ -5,13 +5,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import ensure_schema
-from app.routers import applications, auth, jobs
+from app.database import SessionLocal, ensure_schema
+from app.routers import applications, assistant, auth, jobs
+from app.services.retention import purge_and_unlink
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     ensure_schema()
+    db = SessionLocal()
+    try:
+        purge_and_unlink(db)
+    finally:
+        db.close()
     yield
 
 
@@ -26,6 +32,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(jobs.router)
 app.include_router(applications.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health")

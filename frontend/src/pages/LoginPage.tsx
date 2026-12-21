@@ -1,21 +1,19 @@
 import { type FormEvent, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { CriteriaList } from "../components/auth/CriteriaList"
 import { ApiError } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { authCopy, type UserRole } from "../lib/content"
-import { EMAIL_CRITERIA, PASSWORD_CRITERIA, emailFailures, passwordFailures } from "../lib/credentials"
 import { usePageTitle } from "../lib/usePageTitle"
 
 const fieldClass = "mt-2 w-full rounded-lg border border-line bg-paper px-4 py-3"
 
 function destination(role: UserRole, next: string | null) {
-  if (role === "entreprise" && next === "/entreprise") return next
-  if (role === "candidat" && next === "/candidat") return next
+  if (role === "entreprise" && (next === "/entreprise" || next?.startsWith("/entreprise/"))) return next
+  if (role === "candidat" && (next === "/candidat" || next === "/candidat/tests" || next === "/candidat/suivi")) return next
   return role === "entreprise" ? "/entreprise" : "/candidat"
 }
 
-/** Connexion. L'e-mail est contrôlé, et le mot de passe rappelle les critères du compte. */
+/** Connexion. Les critères d'e-mail et de mot de passe restent sur l'inscription. */
 export function LoginPage() {
   usePageTitle("Connexion")
   const navigate = useNavigate()
@@ -26,15 +24,9 @@ export function LoginPage() {
   const [notice, setNotice] = useState("")
   const [pending, setPending] = useState(false)
   const accountCreated = params.get("cree") === "1"
-  const emailIssues = emailFailures(email)
-  const passwordIssues = passwordFailures(password)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (emailIssues.length > 0 || passwordIssues.length > 0) {
-      setNotice("L'e-mail ou le mot de passe ne respecte pas les critères.")
-      return
-    }
     setPending(true)
     setNotice("")
     try {
@@ -69,7 +61,6 @@ export function LoginPage() {
               className={fieldClass}
             />
           </label>
-          <CriteriaList labels={EMAIL_CRITERIA} failures={emailIssues} active={email.length > 0} />
         </div>
         <div>
           <label className="block text-sm font-medium">
@@ -83,7 +74,6 @@ export function LoginPage() {
               className={fieldClass}
             />
           </label>
-          <CriteriaList labels={PASSWORD_CRITERIA} failures={passwordIssues} active={password.length > 0} />
         </div>
         <button
           type="submit"

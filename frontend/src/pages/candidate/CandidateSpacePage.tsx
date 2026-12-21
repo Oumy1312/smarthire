@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { Navigate } from "react-router-dom"
 import { DeleteAccount } from "../../components/account/DeleteAccount"
+import { CandidateNav } from "../../components/candidate/CandidateNav"
 import { CvPanel } from "../../components/candidate/CvPanel"
-import { loadHistory, withdrawApplication, type History } from "../../lib/analysis"
+import { loadHistory, type History } from "../../lib/analysis"
 import { useAuth } from "../../lib/auth"
 import { EXPERIENCE_LABELS, listOpenJobs, tokenOrThrow, type Job } from "../../lib/jobs"
 import { usePageTitle } from "../../lib/usePageTitle"
@@ -14,7 +15,6 @@ export function CandidateSpacePage() {
   const [jobs, setJobs] = useState<Job[]>([])
   const [history, setHistory] = useState<History | null>(null)
   const [panel, setPanel] = useState<{ id: number; mode: "apply" | "check" } | null>(null)
-  const [withdrawing, setWithdrawing] = useState<number | null>(null)
   const [error, setError] = useState("")
 
   useEffect(() => {
@@ -46,7 +46,8 @@ export function CandidateSpacePage() {
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <article className="overflow-hidden rounded-xl bg-paper-2 ring-1 ring-line">
+      <CandidateNav />
+      <article className="mt-8 overflow-hidden rounded-xl bg-paper-2 ring-1 ring-line">
         <div className="grid gap-5 p-6 sm:grid-cols-[auto_1fr] sm:items-center sm:p-8">
           <p
             className="grid h-14 w-14 place-items-center rounded-lg bg-pine-dark text-lg font-semibold text-paper"
@@ -89,11 +90,13 @@ export function CandidateSpacePage() {
         </div>
       ) : (
         <ul className="mt-6 space-y-4">
-          {jobs.map((job) => (
+          {jobs.map((job) => {
+            const alreadyApplied = history?.applications.some((item) => item.job_id === job.id) ?? false
+            return (
             <li key={job.id} className="rounded-xl bg-paper-2 p-6 ring-1 ring-line">
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">{job.companyName}</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-pine">{job.companyName}</p>
                   <h3 className="mt-2 font-display text-2xl text-ink">{job.title}</h3>
                 </div>
                 <p className="w-fit rounded-md bg-moss px-2.5 py-1 text-xs font-semibold text-pine-dark">
@@ -106,14 +109,21 @@ export function CandidateSpacePage() {
                 {job.requirements.filter((item) => item.kind === "obligatoire").map((item) => item.label).join(", ")}
               </p>
               <Wished labels={job.requirements.filter((item) => item.kind === "souhaitee").map((item) => item.label)} />
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPanel({ id: job.id, mode: "apply" })}
-                  className="rounded-full bg-pine-dark px-4 py-2 text-sm font-semibold text-paper"
-                >
-                  Postuler
-                </button>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                {alreadyApplied ? (
+                  <p className="rounded-xl bg-moss px-4 py-2 text-sm text-pine-dark">
+                    Candidature déjà envoyée. Une seconde candidature à ce poste n'est pas possible.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setPanel({ id: job.id, mode: "apply" })}
+                    disabled={history === null}
+                    className="rounded-full bg-pine-dark px-4 py-2 text-sm font-semibold text-paper disabled:opacity-60"
+                  >
+                    Postuler
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setPanel({ id: job.id, mode: "check" })}
@@ -122,12 +132,13 @@ export function CandidateSpacePage() {
                   Tester ma compatibilité
                 </button>
               </div>
-              {panel?.id === job.id ? (
+              {panel?.id === job.id && !(panel.mode === "apply" && alreadyApplied) ? (
                 <CvPanel
                   key={`${panel.id}-${panel.mode}`}
                   mode={panel.mode}
                   jobId={job.id}
                   onDone={() => {
+                    setPanel(null)
                     loadHistory(tokenOrThrow())
                       .then(setHistory)
                       .catch(() => setError("L'historique n'a pas pu être actualisé."))
@@ -135,82 +146,11 @@ export function CandidateSpacePage() {
                 />
               ) : null}
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
 
-      <div className="mt-12">
-        <h2 className="font-display text-3xl">Historique</h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-          Vos candidatures transmises et vos tests privés. Aucun score n'est affiché.
-        </p>
-        {history && history.applications.length === 0 && history.checks.length === 0 ? (
-          <p className="mt-4 text-sm text-ink-soft">Aucune candidature ni test pour le moment.</p>
-        ) : null}
-        {history && history.applications.length > 0 ? (
-          <ul className="mt-4 space-y-3">
-            {history.applications.map((item) => (
-              <li key={item.id} className="rounded-xl bg-paper-2 p-5 ring-1 ring-line">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">{item.company_name}</p>
-                <h3 className="mt-1 font-display text-2xl">{item.job_title}</h3>
-                <p className="mt-1 text-sm text-ink-soft">Transmise le {formatDate(item.created_at)}. Aucun score ne vous est communiqué.</p>
-                {item.interview_granted ? (
-                  <div className="mt-4">
-                    <p className="text-sm font-semibold">Préparer l'entretien</p>
-                    <p className="mt-1 text-sm text-ink-soft">
-                      L'entreprise vous a accordé un entretien. Voici des exemples de questions que vous pouvez préparer. Aucun score n'est affiché.
-                    </p>
-                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
-                      {item.questions.map((question) => (
-                        <li key={question.id}>{question.text}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : (
-                  <p className="mt-3 text-sm text-ink-soft">
-                    Les exemples de questions d'entretien apparaîtront ici lorsque l'entreprise vous aura accordé un entretien.
-                  </p>
-                )}
-                {withdrawing === item.id ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      withdrawApplication(tokenOrThrow(), item.id)
-                        .then(() => loadHistory(tokenOrThrow()))
-                        .then((loaded) => {
-                          setHistory(loaded)
-                          setWithdrawing(null)
-                        })
-                        .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "Retrait impossible."))
-                    }}
-                    className="mt-3 rounded-full bg-clay px-4 py-2 text-sm font-semibold text-paper"
-                  >
-                    Confirmer le retrait
-                  </button>
-                ) : (
-                  <button type="button" onClick={() => setWithdrawing(item.id)} className="mt-3 text-sm font-semibold text-pine">
-                    Retirer la candidature
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {history && history.checks.length > 0 ? (
-          <ul className="mt-4 space-y-3">
-            {history.checks.map((item) => (
-              <li key={item.id} className="rounded-xl bg-paper-2 p-5 ring-1 ring-line">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-pine">Test privé · non transmis</p>
-                <h3 className="mt-1 font-display text-2xl">{item.job_title}</h3>
-                <p className="mt-1 text-sm">{item.verdict}</p>
-                {item.undetected_skills.length > 0 ? (
-                  <p className="mt-2 text-sm text-ink-soft">Non détectée : {item.undetected_skills.join(", ")}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </div>
       <DeleteAccount />
     </section>
   )

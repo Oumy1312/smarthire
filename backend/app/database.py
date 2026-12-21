@@ -24,20 +24,42 @@ class Base(DeclarativeBase):
 
 
 def ensure_schema() -> None:
-    """Crée les tables, puis ajoute l'accord d'entretien sur une base déjà existante."""
+    """Crée les tables, puis ajoute les colonnes manquantes sur une base déjà existante."""
     Base.metadata.create_all(bind=engine)
     inspector = inspect(engine)
-    if "applications" not in inspector.get_table_names():
-        return
-    columns = {column["name"] for column in inspector.get_columns("applications")}
+    boolean = "0" if engine.dialect.name == "sqlite" else "false"
+    additions = {
+        "applications": [
+            ("interview_granted", f"BOOLEAN NOT NULL DEFAULT {boolean}"),
+            ("interview_granted_at", "DATETIME"),
+        ],
+        "companies": [
+            ("description", "TEXT DEFAULT ''"),
+            ("weight_technical", "FLOAT"),
+            ("weight_experience", "FLOAT"),
+            ("weight_education", "FLOAT"),
+            ("weight_soft", "FLOAT"),
+            ("weight_semantic", "FLOAT"),
+        ],
+        "cv_documents": [("extracted_json", "TEXT DEFAULT ''")],
+        "job_requirements": [("skill_type", "VARCHAR(20) DEFAULT 'technical'")],
+        "interview_questions": [
+            ("category", "VARCHAR(40) DEFAULT 'parcours'"),
+            ("justification", "TEXT DEFAULT ''"),
+        ],
+        "recommendations": [
+            ("kind", "VARCHAR(40) DEFAULT 'competence'"),
+            ("priority", "INTEGER DEFAULT 1"),
+        ],
+    }
     statements: list[str] = []
-    if "interview_granted" not in columns:
-        default = "0" if engine.dialect.name == "sqlite" else "false"
-        statements.append(
-            f"ALTER TABLE applications ADD COLUMN interview_granted BOOLEAN NOT NULL DEFAULT {default}"
-        )
-    if "interview_granted_at" not in columns:
-        statements.append("ALTER TABLE applications ADD COLUMN interview_granted_at DATETIME")
+    for table, columns in additions.items():
+        if table not in inspector.get_table_names():
+            continue
+        present = {column["name"] for column in inspector.get_columns(table)}
+        for name, definition in columns:
+            if name not in present:
+                statements.append(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
     if not statements:
         return
     with engine.begin() as connection:

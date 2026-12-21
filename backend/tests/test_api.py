@@ -124,3 +124,31 @@ def test_poste_sans_competence_obligatoire(client):
     )
     assert response.status_code == 422
     assert "obligatoire" in response.json()["detail"]["message"]
+
+
+def test_une_virgule_separe_les_competences(client):
+    company = register(client, "studio-split@example.com", role="entreprise", company_name="Studio Nord")
+    token = company.json()["access_token"]
+    created = client.post(
+        "/jobs",
+        json={
+            **JOB,
+            "requirements": [
+                {"label": "Python, FastAPI, PostgreSQL", "kind": "obligatoire"},
+                {"label": "Docker, Git", "kind": "souhaitee"},
+            ],
+        },
+        headers=auth(token),
+    )
+    assert created.status_code == 201
+    labels = [(item["label"], item["kind"]) for item in created.json()["requirements"]]
+    assert labels == [
+        ("Python", "obligatoire"),
+        ("FastAPI", "obligatoire"),
+        ("PostgreSQL", "obligatoire"),
+        ("Docker", "souhaitee"),
+        ("Git", "souhaitee"),
+    ]
+    weights = client.get("/auth/me/weights", headers=auth(token))
+    assert weights.status_code == 200
+    assert weights.json()["technical"] == 0.45

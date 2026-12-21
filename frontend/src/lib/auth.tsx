@@ -17,6 +17,7 @@ type UserDto = {
   full_name: string
   role: UserRole
   company_name: string | null
+  company_description: string | null
   created_at: string
 }
 
@@ -31,6 +32,7 @@ export type RegisterInput = {
   password: string
   role: UserRole
   companyName?: string
+  companyDescription?: string
 }
 
 type AuthValue = {
@@ -93,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password: input.password,
         role: input.role,
         company_name: input.companyName ?? null,
+        company_description: input.companyDescription ?? null,
       },
     })
   }

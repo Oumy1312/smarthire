@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from app.nlp.embed import Embedder, cosine
 from app.nlp.extract import skill_bucket
-from app.nlp.lexicon import ALIASES, display_name, fold, resolve_key
+from app.nlp.lexicon import ALIASES, RELATED, display_name, fold, resolve_key
 from app.nlp.textutil import sentences
 
 EQUIVALENT_THRESHOLD = 0.75
@@ -60,6 +60,8 @@ def _one(
     shown = display_name(key) if key else label.strip()
     if _exact(key, label, skill_keys, text):
         return SkillHit(shown, kind, bucket, "presente", 1.0, 1.0, _excerpt_for(label, key, chunks))
+    if key and RELATED.get(key, set()) & skill_keys:
+        return SkillHit(shown, kind, bucket, "equivalente", equivalent_points(0.8), 0.8, _excerpt_for_related(key, chunks))
     similarity, excerpt = _closest(shown, chunks, embedder)
     if similarity > EQUIVALENT_THRESHOLD:
         return SkillHit(shown, kind, bucket, "equivalente", equivalent_points(similarity), similarity, excerpt[:400])
@@ -70,11 +72,11 @@ def _exact(key: str | None, label: str, skill_keys: set[str], text: str) -> bool
     folded = fold(text)
     if key and key in skill_keys:
         return True
-    if re.search(rf"(?<!\w){re.escape(fold(label))}(?!\w)", folded):
+    if re.search(rf"(?<![\w.]){re.escape(fold(label))}(?!\w)", folded):
         return True
     if key:
         for alias, target in ALIASES.items():
-            if target == key and re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", folded):
+            if target == key and re.search(rf"(?<![\w.]){re.escape(alias)}(?!\w)", folded):
                 return True
     return False
 
@@ -86,8 +88,17 @@ def _excerpt_for(label: str, key: str | None, chunks: list[str]) -> str:
         needles.update(alias for alias, target in ALIASES.items() if target == key)
     for chunk in chunks:
         folded = fold(chunk)
-        if any(re.search(rf"(?<!\w){re.escape(needle)}(?!\w)", folded) for needle in needles):
+        if any(re.search(rf"(?<![\w.]){re.escape(needle)}(?!\w)", folded) for needle in needles):
             return chunk[:400]
+    return ""
+
+
+def _excerpt_for_related(key: str, chunks: list[str]) -> str:
+    # Le nom le plus long d'abord : « JavaScript » est cité avant le simple voisin « Next.js ».
+    for related in sorted(RELATED.get(key, set()), key=len, reverse=True):
+        excerpt = _excerpt_for(related, related, chunks)
+        if excerpt:
+            return excerpt
     return ""
 
 

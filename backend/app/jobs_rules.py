@@ -1,5 +1,7 @@
 """Règles de saisie des postes, séparées des routes pour rester testables."""
 
+import re
+
 EXPERIENCE_LEVELS = ("debutant", "intermediaire", "confirme", "senior")
 REQUIREMENT_KINDS = ("obligatoire", "souhaitee")
 JOB_STATUSES = ("ouvert", "cloture")
@@ -23,12 +25,14 @@ def clean_requirements(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
     for label, kind in items:
         if kind not in REQUIREMENT_KINDS:
             raise JobDataError("Chaque compétence est obligatoire ou souhaitée.")
-        name = clean_text(label, minimum=2, maximum=80, label="Une compétence")
-        key = name.casefold()
-        if key in seen:
-            raise JobDataError(f"« {name} » est indiquée plusieurs fois.")
-        seen.add(key)
-        cleaned.append((name, kind))
+        parts = [part.strip() for part in re.split(r"[,;/]", label) if part.strip()] or [label]
+        for part in parts:
+            name = clean_text(part, minimum=2, maximum=80, label="Une compétence")
+            key = name.casefold()
+            if key in seen:
+                raise JobDataError(f"« {name} » est indiquée plusieurs fois.")
+            seen.add(key)
+            cleaned.append((name, kind))
     if len(cleaned) > 40:
         raise JobDataError("Un poste comporte au plus 40 compétences.")
     if not any(kind == "obligatoire" for _, kind in cleaned):
